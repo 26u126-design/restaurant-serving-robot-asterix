@@ -1,0 +1,20 @@
+{
+  "name": "robot_core",
+  "version": "1.0.0",
+  "description": "Portable C++17 delivery state machine and differential line-following core for the Restaurant Serving Robot.",
+  "keywords": ["robotics", "fsm", "line-follower", "esp32"],
+  "authors": [
+    {
+      "name": "Restaurant Serving Robot Team"
+    }
+  ],
+  "build": {
+    "includeDir": "include",
+    "srcDir": "src",
+    "flags": [
+      "-std=c++17"
+    ]
+  },
+  "frameworks": "*",
+  "platforms": "*"
+}

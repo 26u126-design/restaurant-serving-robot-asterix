@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurant Serving Robot Simulator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="workspace">
+    <section id="sim-root" data-testid="simulator-panel" class="sim-panel">
+      <header class="sim-header">
+        <div>
+          <p class="eyebrow">Problem Statement 3 — Interactive Twin</p>
+          <h1>2WD Track &amp; Sensor Simulator</h1>
+        </div>
+        <div class="sim-toolbar">
+          <button id="sim-play-pause" data-testid="sim-play-pause" type="button" class="btn" aria-pressed="false">Pause</button>
+          <label class="speed-wrap">
+            <span>Speed</span>
+            <select id="sim-speed" data-testid="sim-speed">
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="5">5x</option>
+              <option value="10">10x</option>
+            </select>
+          </label>
+          <button id="sim-audio-toggle" data-testid="sim-audio-toggle" type="button" class="btn" aria-pressed="true">Audio: On</button>
+        </div>
+      </header>
+
+      <div class="canvas-wrap">
+        <canvas id="sim-canvas" data-testid="sim-canvas" width="900" height="360"></canvas>
+      </div>
+
+      <div class="sim-controls-grid">
+        <div class="control-card">
+          <div class="control-head">
+            <label for="sim-distance-slider">HC-SR04 Distance (&lt; 20 cm = BLOCKED)</label>
+            <span id="sim-distance-value" data-testid="sim-distance-value" class="mono">120 cm</span>
+          </div>
+          <input id="sim-distance-slider" data-testid="sim-distance-slider" type="range" min="2" max="200" step="1" value="120">
+          <div class="btn-row">
+            <button id="sim-obstacle-inject" data-testid="sim-obstacle-inject" type="button" class="btn btn-warn" aria-pressed="false">Inject Obstacle (&lt; 20 cm)</button>
+            <button id="sim-line-loss" data-testid="sim-line-loss" type="button" class="btn btn-danger" aria-pressed="false">Inject Line Loss (&gt; 1 s)</button>
+          </div>
+        </div>
+
+        <div class="control-card">
+          <div class="control-head">
+            <span>Cardboard Tray Push Switch</span>
+            <span id="sim-motors" data-testid="sim-motors" class="mono">L: 0, R: 0</span>
+          </div>
+          <div class="btn-row">
+            <button id="sim-tray-toggle" data-testid="sim-tray-toggle" type="button" class="btn" aria-pressed="false">Tray: Loaded (LOW)</button>
+            <button id="sim-tray-pulse" data-testid="sim-tray-pulse" type="button" class="btn">Lift &amp; Reload Pulse</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="fsm-card">
+        <h2>DeliveryController FSM (1:1 Parity)</h2>
+        <div id="sim-fsm-states" data-testid="sim-fsm-states" class="fsm-pills">
+          <span class="fsm-pill" data-testid="fsm-pill-idle" data-active="true">idle</span>
+          <span class="fsm-pill" data-testid="fsm-pill-delivering" data-active="false">delivering</span>
+          <span class="fsm-pill" data-testid="fsm-pill-arrived" data-active="false">arrived</span>
+          <span class="fsm-pill" data-testid="fsm-pill-waiting_for_pickup" data-active="false">waiting_for_pickup</span>
+          <span class="fsm-pill" data-testid="fsm-pill-returning" data-active="false">returning</span>
+          <span class="fsm-pill" data-testid="fsm-pill-blocked" data-active="false">blocked</span>
+          <span class="fsm-pill" data-testid="fsm-pill-failsafe" data-active="false">failsafe</span>
+        </div>
+      </div>
+
+      <div class="log-card">
+        <h2>Event &amp; Transition Log</h2>
+        <ul id="sim-event-log" data-testid="sim-event-log" class="event-log"></ul>
+      </div>
+    </section>
+
+    <main id="phone-root" data-testid="phone-panel" class="phone-shell">
+      <header class="phone-header">
+        <div>
+          <p class="eyebrow">Phone Control View</p>
+          <h2>Delivery Control</h2>
+        </div>
+        <div class="status-cluster">
+          <span id="phone-connection" data-testid="connection-status" class="conn-pill" data-conn="online">online</span>
+          <span id="phone-state-badge" data-testid="robot-state" class="state-badge" data-state="idle">idle</span>
+        </div>
+      </header>
+
+      <div id="phone-error" data-testid="phone-error" role="alert" class="banner banner-error" hidden></div>
+      <div id="phone-alert-blocked" data-testid="alert-blocked" role="status" class="banner banner-blocked" hidden></div>
+      <div id="phone-alert-failsafe" data-testid="alert-failsafe" role="alert" class="banner banner-failsafe" hidden></div>
+
+      <section class="card" aria-label="Order Dispatch">
+        <div class="section-head">
+          <h3>New Delivery</h3>
+          <span id="phone-selection-summary" data-testid="selection-summary" class="summary-text">Select a table (1, 2, or 3)</span>
+        </div>
+
+        <div class="mode-row" role="group" aria-label="Order mode">
+          <button id="phone-mode-single" data-testid="mode-single" type="button" class="btn btn-toggle" aria-pressed="true">Single Order</button>
+          <button id="phone-mode-two" data-testid="mode-two" type="button" class="btn btn-toggle" aria-pressed="false">Two-Order Trip</button>
+        </div>
+
+        <div class="table-row" role="group" aria-label="Target tables">
+          <button id="phone-table-1" data-testid="table-1" type="button" class="btn btn-table" data-table="1" aria-pressed="false">Table 1</button>
+          <button id="phone-table-2" data-testid="table-2" type="button" class="btn btn-table" data-table="2" aria-pressed="false">Table 2</button>
+          <button id="phone-table-3" data-testid="table-3" type="button" class="btn btn-table" data-table="3" aria-pressed="false">Table 3</button>
+        </div>
+
+        <div class="action-row">
+          <button id="phone-submit-order" data-testid="submit-order" type="button" class="btn btn-primary" disabled>Start Delivery</button>
+          <button id="phone-reset-robot" data-testid="reset-robot" type="button" class="btn btn-danger">Reset / Stop</button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Trip Telemetry">
+        <h3>Trip Telemetry</h3>
+        <div class="grid-2">
+          <div class="metric">
+            <span class="label">Live Trip Time</span>
+            <span id="phone-trip-time" data-testid="trip-time" class="value mono" data-ms="0">00:00.0</span>
+            <span id="phone-trip-time-ms" data-testid="trip-time-ms" class="subvalue mono">0 ms</span>
+          </div>
+          <div class="metric">
+            <span class="label">Last Completed Trip</span>
+            <span id="phone-last-trip-time" data-testid="last-trip-time" class="value mono" data-ms="0">00:00.0</span>
+            <span id="phone-last-trip-time-ms" data-testid="last-trip-time-ms" class="subvalue mono">0 ms</span>
+          </div>
+          <div class="metric">
+            <span class="label">Mode</span>
+            <span id="phone-active-mode" data-testid="active-mode" class="value">none</span>
+          </div>
+          <div class="metric">
+            <span class="label">Current Target</span>
+            <span id="phone-current-target" data-testid="current-target" class="value" data-target="0">—</span>
+          </div>
+          <div class="metric">
+            <span class="label">Targets</span>
+            <span id="phone-targets-list" data-testid="targets-list" class="value">—</span>
+          </div>
+          <div class="metric">
+            <span class="label">Pickup Timeout</span>
+            <span id="phone-pickup-remaining" data-testid="pickup-remaining" class="value mono" data-ms="0">—</span>
+          </div>
+          <div class="metric">
+            <span class="label">Markers Crossed</span>
+            <span id="phone-markers-crossed" data-testid="markers-crossed" class="value mono">0</span>
+          </div>
+          <div class="metric">
+            <span class="label">Return Markers Left</span>
+            <span id="phone-return-remaining" data-testid="return-remaining" class="value mono">0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Sensors">
+        <h3>Sensors &amp; Alerts</h3>
+        <div class="sensor-grid">
+          <div class="sensor-item">
+            <span class="label">IR Left</span>
+            <span id="phone-ir-left" data-testid="sensor-ir-left" class="sensor-val mono" data-black="false">WHITE</span>
+          </div>
+          <div class="sensor-item">
+            <span class="label">IR Right</span>
+            <span id="phone-ir-right" data-testid="sensor-ir-right" class="sensor-val mono" data-black="false">WHITE</span>
+          </div>
+          <div class="sensor-item">
+            <span class="label">Ultrasonic</span>
+            <span id="phone-distance" data-testid="sensor-distance" class="sensor-val mono" data-cm="120">120.0 cm</span>
+          </div>
+          <div class="sensor-item">
+            <span class="label">Tray Switch</span>
+            <span id="phone-tray" data-testid="sensor-tray" class="sensor-val" data-released="false">Loaded (LOW)</span>
+          </div>
+          <div class="sensor-item sensor-wide">
+            <span class="label">Buzzer</span>
+            <span id="phone-buzzer" data-testid="sensor-buzzer" class="sensor-val mono">SILENT</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script defer src="./robot_fsm.js"></script>
+  <script defer src="./sim_engine.js"></script>
+  <script defer src="./renderer.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>

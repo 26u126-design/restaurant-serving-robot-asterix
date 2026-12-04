@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serving Robot Control</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main id="phone-root" data-testid="phone-panel" class="phone-shell">
+    <header class="phone-header">
+      <div>
+        <p class="eyebrow">ESP32 Serving Robot</p>
+        <h1>Delivery Control</h1>
+      </div>
+      <div class="status-cluster">
+        <span id="phone-connection" data-testid="connection-status" class="conn-pill" data-conn="connecting">connecting</span>
+        <span id="phone-state-badge" data-testid="robot-state" class="state-badge" data-state="idle">idle</span>
+      </div>
+    </header>
+
+    <div id="phone-error" data-testid="phone-error" role="alert" class="banner banner-error" hidden></div>
+    <div id="phone-alert-blocked" data-testid="alert-blocked" role="status" class="banner banner-blocked" hidden></div>
+    <div id="phone-alert-failsafe" data-testid="alert-failsafe" role="alert" class="banner banner-failsafe" hidden></div>
+
+    <section class="card" aria-label="Order Dispatch">
+      <div class="section-head">
+        <h2>New Delivery</h2>
+        <span id="phone-selection-summary" data-testid="selection-summary" class="summary-text">Select a table (1, 2, or 3)</span>
+      </div>
+
+      <div class="mode-row" role="group" aria-label="Order mode">
+        <button id="phone-mode-single" data-testid="mode-single" type="button" class="btn btn-toggle" aria-pressed="true">Single Order</button>
+        <button id="phone-mode-two" data-testid="mode-two" type="button" class="btn btn-toggle" aria-pressed="false">Two-Order Trip</button>
+      </div>
+
+      <div class="table-row" role="group" aria-label="Target tables">
+        <button id="phone-table-1" data-testid="table-1" type="button" class="btn btn-table" data-table="1" aria-pressed="false">Table 1</button>
+        <button id="phone-table-2" data-testid="table-2" type="button" class="btn btn-table" data-table="2" aria-pressed="false">Table 2</button>
+        <button id="phone-table-3" data-testid="table-3" type="button" class="btn btn-table" data-table="3" aria-pressed="false">Table 3</button>
+      </div>
+
+      <div class="action-row">
+        <button id="phone-submit-order" data-testid="submit-order" type="button" class="btn btn-primary" disabled>Start Delivery</button>
+        <button id="phone-reset-robot" data-testid="reset-robot" type="button" class="btn btn-danger">Reset / Stop</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Trip Telemetry">
+      <h2>Trip Telemetry</h2>
+      <div class="grid-2">
+        <div class="metric">
+          <span class="label">Live Trip Time</span>
+          <span id="phone-trip-time" data-testid="trip-time" class="value mono" data-ms="0">00:00.0</span>
+          <span id="phone-trip-time-ms" data-testid="trip-time-ms" class="subvalue mono">0 ms</span>
+        </div>
+        <div class="metric">
+          <span class="label">Last Completed Trip</span>
+          <span id="phone-last-trip-time" data-testid="last-trip-time" class="value mono" data-ms="0">00:00.0</span>
+          <span id="phone-last-trip-time-ms" data-testid="last-trip-time-ms" class="subvalue mono">0 ms</span>
+        </div>
+        <div class="metric">
+          <span class="label">Mode</span>
+          <span id="phone-active-mode" data-testid="active-mode" class="value">none</span>
+        </div>
+        <div class="metric">
+          <span class="label">Current Target</span>
+          <span id="phone-current-target" data-testid="current-target" class="value" data-target="0">—</span>
+        </div>
+        <div class="metric">
+          <span class="label">Targets</span>
+          <span id="phone-targets-list" data-testid="targets-list" class="value">—</span>
+        </div>
+        <div class="metric">
+          <span class="label">Pickup Timeout</span>
+          <span id="phone-pickup-remaining" data-testid="pickup-remaining" class="value mono" data-ms="0">—</span>
+        </div>
+        <div class="metric">
+          <span class="label">Markers Crossed</span>
+          <span id="phone-markers-crossed" data-testid="markers-crossed" class="value mono">0</span>
+        </div>
+        <div class="metric">
+          <span class="label">Return Markers Left</span>
+          <span id="phone-return-remaining" data-testid="return-remaining" class="value mono">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Sensors">
+      <h2>Sensors &amp; Alerts</h2>
+      <div class="sensor-grid">
+        <div class="sensor-item">
+          <span class="label">IR Left</span>
+          <span id="phone-ir-left" data-testid="sensor-ir-left" class="sensor-val mono" data-black="false">WHITE</span>
+        </div>
+        <div class="sensor-item">
+          <span class="label">IR Right</span>
+          <span id="phone-ir-right" data-testid="sensor-ir-right" class="sensor-val mono" data-black="false">WHITE</span>
+        </div>
+        <div class="sensor-item">
+          <span class="label">Ultrasonic</span>
+          <span id="phone-distance" data-testid="sensor-distance" class="sensor-val mono" data-cm="120">120.0 cm</span>
+        </div>
+        <div class="sensor-item">
+          <span class="label">Tray Switch</span>
+          <span id="phone-tray" data-testid="sensor-tray" class="sensor-val" data-released="false">Loaded (LOW)</span>
+        </div>
+        <div class="sensor-item sensor-wide">
+          <span class="label">Buzzer</span>
+          <span id="phone-buzzer" data-testid="sensor-buzzer" class="sensor-val mono">SILENT</span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script defer src="./app.js"></script>
+</body>
+</html>
